@@ -115,15 +115,11 @@ class _EditarElementoScreenState extends State<EditarElementoScreen> {
   }
 
   void _checkChanges() {
-    final lubrificanteOriginal = _prensa != null
-        ? LubrificanteProdutoHelper.normalizar(_lubrificanteDaPrensa(_prensa!))
-        : '';
     final hasChanges =
         _consumo1Controller.text != widget.elemento.consumo1.toString() ||
             _consumo2Controller.text != widget.elemento.consumo2.toString() ||
             _consumo3Controller.text != widget.elemento.consumo3.toString() ||
             _tomaController.text != widget.elemento.toma ||
-            (_lubrificanteSelecionado ?? '') != lubrificanteOriginal ||
             _comentarioController.text.trim().isNotEmpty ||
             _anexoFile != null;
 
@@ -280,33 +276,6 @@ class _EditarElementoScreenState extends State<EditarElementoScreen> {
         );
 
         await DatabaseHelper.instance.updateElemento(elementoAtualizado);
-
-        if (_prensa != null && _lubrificanteSelecionado != null) {
-          final prensaAtualizada = Prensa(
-            id: _prensa!.id,
-            visitaId: _prensa!.visitaId,
-            tipoPrensa: _prensa!.tipoPrensa,
-            fabricante: _prensa!.fabricante,
-            comprimento: _prensa!.comprimento,
-            espressura: _prensa!.espressura,
-            largura: _prensa!.largura,
-            produto: _prensa!.produto,
-            velocidade: _prensa!.velocidade,
-            produtoCinta: widget.elemento.tipo == 'Cinta metálica'
-                ? _lubrificanteSelecionado!
-                : _prensa!.produtoCinta,
-            produtoCorrente: widget.elemento.tipo == 'Corrente'
-                ? _lubrificanteSelecionado!
-                : _prensa!.produtoCorrente,
-            produtoBendroads: widget.elemento.tipo == 'Bend rods'
-                ? _lubrificanteSelecionado!
-                : _prensa!.produtoBendroads,
-            torque: _prensa!.torque,
-            comentario: _prensa!.comentario,
-          );
-          await DatabaseHelper.instance.updatePrensa(prensaAtualizada);
-          _prensa = prensaAtualizada;
-        }
 
         if ((comentarioTexto.isNotEmpty || temFoto) &&
             widget.elemento.id != null) {
@@ -484,27 +453,19 @@ class _EditarElementoScreenState extends State<EditarElementoScreen> {
                             labelStyle: TextStyle(color: Colors.white),
                             prefixIcon:
                                 Icon(Icons.opacity, color: Color(0xFFFABA00)),
+                            helperText:
+                                'Alterar apenas em Selecionar Elementos',
+                            helperStyle: TextStyle(color: Colors.white38),
                           ),
                           dropdownColor: Colors.grey[900],
-                          style: const TextStyle(color: Colors.white),
+                          style: const TextStyle(color: Colors.white70),
                           items: _opcoesLubrificante.map((String produto) {
                             return DropdownMenuItem<String>(
                               value: produto,
                               child: Text(produto),
                             );
                           }).toList(),
-                          onChanged: (String? newValue) {
-                            setState(() {
-                              _lubrificanteSelecionado = newValue;
-                            });
-                            _checkChanges();
-                          },
-                          validator: (value) {
-                            if (value == null || value.isEmpty) {
-                              return 'Por favor, selecione o lubrificante';
-                            }
-                            return null;
-                          },
+                          onChanged: null,
                         ),
                         const SizedBox(height: 16),
                         TextFormField(

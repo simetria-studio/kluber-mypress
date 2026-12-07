@@ -193,12 +193,8 @@ class _CadastroPrensaTemperaturaScreenState
             ),
           );
 
-          if (widget.prensa != null) {
-            Navigator.pop(context, true);
-            return;
-          }
-
-          // Navegar para seleção de elementos (fluxo de novo cadastro)
+          // Continua a mesma sequência do relatório novo:
+          // Prensa/Temperaturas → Selecionar Elementos (inclui demais pontos)
           await Navigator.pushReplacement(
             context,
             MaterialPageRoute(
@@ -345,10 +341,10 @@ class _CadastroPrensaTemperaturaScreenState
                       ),
                       const SizedBox(height: 32),
 
-                      // Foto Engrenagem – Dados da Chapa: Produto, Largura, Espessura
+                      // Dados da Chapa: Produto, Largura, Espessura
                       _buildSectionHeader(
-                        'Foto Engrenagem – Dados da Chapa',
-                        Icons.layers,
+                        'Dados da Chapa',
+                        Icons.settings,
                         infoMensagem: CampoInfoHelper.dadosChapa,
                       ),
                       const SizedBox(height: 16),

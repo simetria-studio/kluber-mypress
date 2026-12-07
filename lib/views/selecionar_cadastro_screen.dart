@@ -3,9 +3,7 @@ import '../models/prensa_model.dart';
 import '../models/temperatura_prensa_model.dart';
 import '../database/database_helper.dart';
 import '../models/elemento_model.dart';
-import 'selecionar_elemento_screen.dart';
 import '../models/problema_model.dart';
-import 'cadastro_temperatura_screen.dart';
 import 'cadastro_prensa_temperatura_screen.dart';
 
 class SelecionarCadastroScreen extends StatefulWidget {
@@ -210,92 +208,22 @@ class _SelecionarCadastroScreenState extends State<SelecionarCadastroScreen> {
                                         ),
                                       ),
                                       IconButton(
-                                        tooltip: 'Editar prensa',
+                                        tooltip: 'Editar relatório',
                                         icon: const Icon(
                                           Icons.edit,
                                           color: Color(0xFFFABA00),
                                         ),
                                         onPressed: () =>
-                                            _editarPrensaCompleta(prensa),
+                                            _iniciarEdicaoCompleta(prensa),
                                       ),
-                                      PopupMenuButton<String>(
+                                      IconButton(
+                                        tooltip: 'Excluir prensa',
                                         icon: const Icon(
-                                          Icons.more_vert,
-                                          color: Color(0xFFFABA00),
+                                          Icons.delete_outline,
+                                          color: Colors.red,
                                         ),
-                                        color: Colors.grey[850],
-                                        onSelected: (value) {
-                                          switch (value) {
-                                            case 'aplicacoes':
-                                              Navigator.push(
-                                                context,
-                                                MaterialPageRoute(
-                                                  builder: (context) =>
-                                                      SelecionarElementoScreen(
-                                                    prensaId: prensa.id!,
-                                                  ),
-                                                ),
-                                              ).then((ok) {
-                                                if (ok == true) {
-                                                  _carregarDados();
-                                                }
-                                              });
-                                              break;
-                                            case 'temperaturas':
-                                              _editarTemperatura(prensa.id!);
-                                              break;
-                                            case 'delete':
-                                              _confirmarExclusao(prensa);
-                                              break;
-                                          }
-                                        },
-                                        itemBuilder: (context) => [
-                                          PopupMenuItem(
-                                            value: 'aplicacoes',
-                                            child: Row(
-                                              children: [
-                                                const Icon(Icons.settings,
-                                                    color: Color(0xFFFABA00),
-                                                    size: 20),
-                                                const SizedBox(width: 8),
-                                                Text('Aplicações',
-                                                    style: TextStyle(
-                                                        color:
-                                                            Colors.grey[200])),
-                                              ],
-                                            ),
-                                          ),
-                                          PopupMenuItem(
-                                            value: 'temperaturas',
-                                            child: Row(
-                                              children: [
-                                                const Icon(Icons.thermostat,
-                                                    color: Color(0xFFFABA00),
-                                                    size: 20),
-                                                const SizedBox(width: 8),
-                                                Text('Temperaturas',
-                                                    style: TextStyle(
-                                                        color:
-                                                            Colors.grey[200])),
-                                              ],
-                                            ),
-                                          ),
-                                          PopupMenuItem(
-                                            value: 'delete',
-                                            child: Row(
-                                              children: [
-                                                const Icon(Icons.delete_outline,
-                                                    color: Colors.red,
-                                                    size: 20),
-                                                const SizedBox(width: 8),
-                                                Text('Excluir',
-                                                    style: TextStyle(
-                                                        color:
-                                                            Colors.grey[200])),
-                                              ],
-                                            ),
-                                          ),
-                                        ],
+                                        onPressed: () =>
+                                            _confirmarExclusao(prensa),
                                       ),
                                     ],
                                   ),
@@ -865,12 +793,15 @@ class _SelecionarCadastroScreenState extends State<SelecionarCadastroScreen> {
     );
   }
 
-  Future<void> _editarPrensaCompleta(Prensa prensa) async {
+  /// Inicia a edição na mesma sequência de um relatório novo:
+  /// Prensa/Temperaturas → Selecionar Elementos (aplicações + demais pontos)
+  /// → Comentário da visita.
+  Future<void> _iniciarEdicaoCompleta(Prensa prensa) async {
     final temperaturas =
         await DatabaseHelper.instance.getTemperaturasByPrensa(prensa.id!);
     if (!mounted) return;
 
-    Navigator.push(
+    await Navigator.push(
       context,
       MaterialPageRoute(
         builder: (context) => CadastroPrensaTemperaturaScreen(
@@ -879,33 +810,10 @@ class _SelecionarCadastroScreenState extends State<SelecionarCadastroScreen> {
           temperatura: temperaturas.isNotEmpty ? temperaturas.first : null,
         ),
       ),
-    ).then((ok) {
-      if (ok == true) {
-        _carregarDados();
-      } else {
-        _carregarDados();
-      }
-    });
-  }
-
-  Future<void> _editarTemperatura(int prensaId) async {
-    final temperaturas =
-        await DatabaseHelper.instance.getTemperaturasByPrensa(prensaId);
-    if (!mounted) return;
-
-    Navigator.push(
-      context,
-      MaterialPageRoute(
-        builder: (context) => CadastroTemperaturaScreen(
-          prensaId: prensaId,
-          temperatura: temperaturas.isNotEmpty ? temperaturas.first : null,
-        ),
-      ),
-    ).then((value) {
-      if (value == true) {
-        setState(() {});
-      }
-    });
+    );
+    if (mounted) {
+      _carregarDados();
+    }
   }
 
   void _confirmarExclusaoTemperatura(TemperaturaPrensa temperatura) {

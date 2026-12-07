@@ -6,11 +6,7 @@ import '../models/problema_model.dart';
 import '../models/prensa_model.dart';
 import '../database/database_helper.dart';
 import 'dart:convert';
-import 'dart:io';
 import 'dart:typed_data';
-import 'package:flutter_image_compress/flutter_image_compress.dart';
-import 'package:image_picker/image_picker.dart';
-import 'package:path/path.dart' as p;
 import '../models/anexo_comentario_model.dart';
 import 'editar_elemento_screen.dart';
 import '../widgets/custom_bottom_nav.dart';
@@ -710,9 +706,23 @@ class _SelecionarElementoScreenState extends State<SelecionarElementoScreen> {
                   _buildLubrificantesSection(),
                   const SizedBox(height: 24),
 
-                  if (_elementos.where(_isElementoMonitorado).isNotEmpty) ...[
+                  if (_elementos.isNotEmpty) ...[
                     const Text(
                       'Aplicações da prensa',
+                      style: TextStyle(
+                        color: Colors.white,
+                        fontSize: 16,
+                        fontWeight: FontWeight.bold,
+                      ),
+                    ),
+                    const SizedBox(height: 16),
+                    ..._elementos.map(_buildElementoRow),
+                    const SizedBox(height: 24),
+                  ],
+
+                  if (_elementos.where(_isElementoMonitorado).isNotEmpty) ...[
+                    const Text(
+                      'Condições de Operação',
                       style: TextStyle(
                         color: Colors.white,
                         fontSize: 16,
@@ -729,20 +739,6 @@ class _SelecionarElementoScreenState extends State<SelecionarElementoScreen> {
                     ),
                     const SizedBox(height: 16),
                     ..._getTiposMonitorados().map(_buildAvaliacaoTipoCard),
-                    const SizedBox(height: 24),
-                  ],
-
-                  if (_elementos.isNotEmpty) ...[
-                    const Text(
-                      'Aplicações da prensa',
-                      style: TextStyle(
-                        color: Colors.white,
-                        fontSize: 16,
-                        fontWeight: FontWeight.bold,
-                      ),
-                    ),
-                    const SizedBox(height: 16),
-                    ..._elementos.map(_buildElementoRow),
                     const SizedBox(height: 24),
                   ],
 
@@ -1343,40 +1339,21 @@ class _SelecionarElementoScreenState extends State<SelecionarElementoScreen> {
                     _buildComentariosList(comentarios),
                   ],
                   const SizedBox(height: 16),
-                  Row(
-                    children: [
-                      Expanded(
-                        child: OutlinedButton.icon(
-                          icon: const Icon(Icons.photo_camera,
-                              size: 16, color: Color(0xFFFABA00)),
-                          label: const Text('Foto'),
-                          style: OutlinedButton.styleFrom(
-                            foregroundColor: const Color(0xFFFABA00),
-                            side: const BorderSide(color: Color(0xFFFABA00)),
-                          ),
-                          onPressed: () {
-                            Navigator.pop(sheetContext);
-                            _adicionarFoto(elemento);
-                          },
-                        ),
+                  SizedBox(
+                    width: double.infinity,
+                    child: ElevatedButton.icon(
+                      icon: const Icon(Icons.edit,
+                          size: 16, color: Colors.black),
+                      label: const Text('Editar'),
+                      style: ElevatedButton.styleFrom(
+                        backgroundColor: const Color(0xFFFABA00),
+                        foregroundColor: Colors.black,
                       ),
-                      const SizedBox(width: 12),
-                      Expanded(
-                        child: ElevatedButton.icon(
-                          icon: const Icon(Icons.edit,
-                              size: 16, color: Colors.black),
-                          label: const Text('Editar'),
-                          style: ElevatedButton.styleFrom(
-                            backgroundColor: const Color(0xFFFABA00),
-                            foregroundColor: Colors.black,
-                          ),
-                          onPressed: () {
-                            Navigator.pop(sheetContext);
-                            _editarElemento(elemento);
-                          },
-                        ),
-                      ),
-                    ],
+                      onPressed: () {
+                        Navigator.pop(sheetContext);
+                        _editarElemento(elemento);
+                      },
+                    ),
                   ),
                 ],
               ),
@@ -1537,108 +1514,6 @@ class _SelecionarElementoScreenState extends State<SelecionarElementoScreen> {
     });
   }
 
-  Future<void> _adicionarFoto(Elemento elemento) async {
-    if (elemento.id == null) return;
-
-    final ImagePicker picker = ImagePicker();
-    final source = await showModalBottomSheet<ImageSource>(
-      context: context,
-      backgroundColor: Colors.grey[900],
-      builder: (BuildContext context) {
-        return SafeArea(
-          child: Wrap(
-            children: <Widget>[
-              ListTile(
-                leading: const Icon(Icons.camera_alt, color: Color(0xFFFABA00)),
-                title:
-                    const Text('Câmera', style: TextStyle(color: Colors.white)),
-                onTap: () => Navigator.pop(context, ImageSource.camera),
-              ),
-              ListTile(
-                leading:
-                    const Icon(Icons.photo_library, color: Color(0xFFFABA00)),
-                title: const Text('Galeria',
-                    style: TextStyle(color: Colors.white)),
-                onTap: () => Navigator.pop(context, ImageSource.gallery),
-              ),
-            ],
-          ),
-        );
-      },
-    );
-
-    if (source == null) return;
-
-    try {
-      final XFile? image = await picker.pickImage(source: source);
-      if (image == null) return;
-
-      final File originalFile = File(image.path);
-      final String originalName = p.basename(image.path);
-      final String targetPath = originalFile.path.replaceAll(
-        '.${originalFile.path.split('.').last}',
-        '_compressed.jpg',
-      );
-
-      final compressedFile = await FlutterImageCompress.compressAndGetFile(
-        originalFile.path,
-        targetPath,
-        quality: 70,
-        format: CompressFormat.jpeg,
-        minWidth: 1024,
-        minHeight: 1024,
-      );
-
-      if (compressedFile == null) {
-        throw Exception('Falha ao processar a foto');
-      }
-
-      final file = File(compressedFile.path);
-      final bytes = await file.readAsBytes();
-      final base64Image = base64Encode(bytes);
-      final nomeAnexo = originalName.contains('.')
-          ? '${p.basenameWithoutExtension(originalName)}.jpg'
-          : '$originalName.jpg';
-
-      final comentarioId =
-          await DatabaseHelper.instance.createComentarioElemento(
-        ComentarioElemento(
-          comentario: 'Foto',
-          elementoId: elemento.id!,
-        ),
-      );
-
-      await DatabaseHelper.instance.createAnexoComentario(
-        AnexoComentario(
-          nome: nomeAnexo,
-          tipo: 'image/jpeg',
-          url: file.path,
-          base64: base64Image,
-          comentarioId: comentarioId,
-        ),
-      );
-
-      if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(
-            content: Text('Foto adicionada com sucesso!'),
-            backgroundColor: Colors.green,
-          ),
-        );
-        await _carregarDados();
-      }
-    } catch (e) {
-      if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(
-            content: Text('Erro ao adicionar foto: ${e.toString()}'),
-            backgroundColor: Colors.red,
-          ),
-        );
-      }
-    }
-  }
-
   Future<void> _salvarProblema() async {
     if (_formKey.currentState!.validate()) {
       setState(() {
@@ -1702,12 +1577,35 @@ class _SelecionarElementoScreenState extends State<SelecionarElementoScreen> {
   Future<void> _finalizarCadastro() async {
     try {
       await _salvarAvaliacoesElementos();
+
+      // Garante que "Demais pontos de lubrificação" também entra na edição
+      final problemas =
+          await DatabaseHelper.instance.getProblemasByPrensa(widget.prensaId);
+      final problemaExistente = problemas.isNotEmpty ? problemas.first : null;
+      final problema = Problema(
+        id: problemaExistente?.id,
+        problemaRedutorPrincipal: _problemaRedutorPrincipal ? '1' : '0',
+        comentarioRedutorPrincipal: _comentarioRedutorController.text,
+        problemaTemperatura: _problemaTemperatura ? '1' : '0',
+        comentarioTemperatura: _comentarioTemperaturaController.text,
+        problemaTamborPrincipal: _problemaTamborPrincipal ? '1' : '0',
+        comentarioTamborPrincipal: _comentarioTamborController.text,
+        lubrificanteRedutorPrincipal: _lubrificanteSelecionado,
+        graxaRolamentosZonasQuentes: _graxaRolamentosSelecionada,
+        graxaTamborPrincipal: _graxaTamborSelecionada,
+        myPressPrensaId: widget.prensaId,
+      );
+      if (problemaExistente != null) {
+        await DatabaseHelper.instance.updateProblema(problema);
+      } else {
+        await DatabaseHelper.instance.createProblema(problema);
+      }
     } catch (e) {
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
             content: Text(
-              'Erro ao salvar aplicações da prensa: ${e.toString()}',
+              'Erro ao salvar dados da edição: ${e.toString()}',
             ),
             backgroundColor: Colors.red,
           ),
